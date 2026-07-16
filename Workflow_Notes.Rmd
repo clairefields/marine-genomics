@@ -1,0 +1,145 @@
+---
+title: "Workflow"
+author: "Claire Fields"
+date: "2026-07-11"
+output: html_document
+editor_options: 
+  markdown: 
+    wrap: 72
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Setup
+
+## Assembly
+
+Created a directory called flye, added a symbolic link to the read data
+(which is somewhere up in the class server), and then made a shell
+script to submit the job via sbatch. \#### note: had to get rid of the
+../rawdata in the shell script copy as this was not a proper path for
+me. kept getting this error: "ERROR: Can't open
+/home/jc962923/marine-genomics/bbd_0.1.fastq.gz [2026-07-11 03:18:56]
+ERROR: Pipeline aborted" it resolved and ran properly after this fix
+
+\*\* shell scripts: use when the job is too intense for your little
+laptop. once you push out the job with 'sbatch' the job runs in the
+server. your job is added to a queue of everyone else's jobs on the
+server.
+
+## Binning
+
+Time to perform binning with metabat.
+
+cat ../flye/bbd/assembly_info.txt \| grep -v '\#' \| awk
+'{OFS="\t";print \$1,\$3}' \> depths_bbd.txt
+
+cat depths_bbd.txt \| awk '{print \$1}' \| xargs samtools faidx
+../flye/bbd/assembly.fasta \> assembly_bbd_ordered.fasta
+
+metabat2 -i assembly_bbd_ordered.fasta -a depths_bbd.txt --cvExt -o
+bins_bbd/metabat --seed 5
+
+-   68 bins with 38916812 bases
+
+## Quality Check
+
+Check for the longest contig: cat ../flye/bbd/assembly.fasta \| bioawk
+-c fastx '{print length($seq),$name}' \| sort -n
+
+My longest was 132, so running this code now: samtools faidx
+../flye/bbd/assembly.fasta contig_132 \> bins_bbd/contig_132.fa
+
+Created a slurm script to run checkm and submitted with sbatch.
+
+# Functional Analysis
+
+## Select Bins from Checkm Results
+
+use head to show the top ten lines (head -n 20 to show the top 20)
+
+extract bins with a completeness of more than 15%: cat
+checkm_results_bbd.txt \| awk '\$13\>15'
+
+but only print the id, not everything: cat checkm_results_bbd.txt \| awk
+'\$13\>15{print \$1}'
+
+send this output into its own file: cat checkm_results_bbd.txt \| awk
+'\$13\>15{print \$1}' \> bbd_topbins.txt
+
+## Taxonomic classification
+
+starting a while loop while read bin;do echo
+$bin;done < ../checkm/bbd_topbins.txt
+print the names of the bins
+  while read bin;do echo "../metabat/bins_bbd/${bin}.fa";done \<
+../checkm/bbd_topbins.txt copy while read bin;do cp
+"../metabat/bins_bbd/\${bin}.fa" genomes;done \<
+../checkm/bbd_topbins.txt
+
+I then created a script to run the classification workflow and submitted
+it to slurm using sbatch.
+
+## Find and annotate genes
+
+Prokka: identify gene sequences, identify homologous genes, etc If two
+genes share a common ancestor then their functions are likely to be
+similar. This allows Prokka to assign a name and function to some genes.
+
+Created a slurm script to run prokka on all of the metagenomes, submit
+with sbatch.
+
+```{r}
+source(run_prokka.sh)
+```
+
+# Infer metabolic pathways
+
+cat ../prokka/contig_132/contig_132.tsv \| awk -F '\t'
+'\$5{OFS="\t";print \$1,\$5}' \| grep -v '\^locus' \> metabat.5.ec
+
+-   look at the .tsv for a particular bin using cat (use head for the
+    first ten, cat for all)
+-   keep a unique ID for each gene (column 1) and its EC number (column
+    5) '{print \$1,\$5}'
+-   use -F '\t' to tell awk that our input is tab separated.
+-   use dollar sign (\$) to filter the output to only include lines with
+    an EC number
+-   use OFS="\t" to ensure the outcome is tab separated
+-   grep -v '\^locus' to remove the header
+
+then run minpath on this file minpath -ec contig_132.ec -report
+contig_132.ec.report -details contig_132.ec.details use head to look at
+the first few lines of the report
+
+output: path PWY-7321 any n/a naive 1 minpath 0 fam0 4 fam-found 1 name
+ecdysteroid metabolism (arthropods) path PWY-7321: a pathway identifier
+in the metacyc database. you can look up the full pathway using this
+identifier fam0 4: says that there are four gene families involved in
+this pathway fam-found 1: says that it found 1 gene family from the
+pathway in this genome name ecdysteroid metabolism (arthropods): is a
+name for the pathway
+
+\*\*\* prokka has now finished, so I will run this code to prepare this
+above minpath input for all of the bins while read bin;do cat
+../prokka/$bin/${bin}.tsv \| awk -F '\t'
+'\$5{printf("%s\t%s\n", $1,$5)}' | grep -v '^locus' > ${bin}.ec 
+done \< ../checkm/bbd_topbins.txt
+
+This code will run minpath on all the bins:
+
+while read bin;do minpath -ec \${bin}.ec -report \${bin}.ec.report
+-details \${bin}.ec.details done \< ../checkm/bbd_topbins.txt
+
+we want to just look for the pathway named photosynthesis light
+reactions, with the metacyc code PWY-101. grep 'PWY-101' \*.ec.report
+\#### Questions 4.1 How many bins contain at least one gene from this
+pathway (PWY-101)? four Which bin has all of the genes? metabat.66.ec
+
+Now, compare these results with the gtdbtk results grep 'metabat.66'
+../gtdbtk/out/gtdbtk.bac120.summary.tsv
+
+How many bins contain at least one gene from this pathway (PWY-5360)?
+only one What family (in a taxonomic sense) do these bins belong to?
