@@ -147,10 +147,11 @@ pathway (PWY-101)? four Which bin has all of the genes? metabat.66.ec
 
 Now, compare these results with the gtdbtk results
 grep 'metabat.66' ../gtdbtk/out/gtdbtk.bac120.summary.tsv
+
 f__Desertifilaceae;g__Roseofilum;s__Roseofilum reptotaenium_AGCA_001890975.1 
 
 
 How many bins contain the pathway (PWY-5360)?
   - only one (metabat 4)
-What family (in a taxonomic sense) do these bins belong to? Ran this through grep
+What family (in a taxonomic sense) do these bins belong to? Ran this through grep to find this result
 f__Arcobacteraceae;g__Halarcobacter
