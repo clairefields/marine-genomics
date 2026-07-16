@@ -22,7 +22,7 @@ script to submit the job via sbatch.
 
 flye --nano-hq bbd_0.1.fastq.gz --threads 12 --out-dir bbd --meta
 
-\*\* shell scripts: use when the job is too intense for your little
+#### shell scripts: use when the job is too intense for your little
 laptop. once you push out the job with 'sbatch' the job runs in the
 server. your job is added to a queue of everyone else's jobs on the
 server.
@@ -142,16 +142,21 @@ we want to just look for the pathway named photosynthesis light
 reactions, with the metacyc code PWY-101. grep 'PWY-101' \*.ec.report
 \
 
-#### Questions 4.1 How many bins contain at least one gene from this
-pathway (PWY-101)? four Which bin has all of the genes? metabat.66.ec
+#### Questions 4.1 
+How many bins contain at least one gene from this
+pathway (PWY-101)? four 
+Which bin has all of the genes? metabat.66.ec
 
 Now, compare these results with the gtdbtk results
 grep 'metabat.66' ../gtdbtk/out/gtdbtk.bac120.summary.tsv
 
-f__Desertifilaceae;g__Roseofilum;s__Roseofilum reptotaenium_AGCA_001890975.1 
+family: Desertifilaceae
+genus: Roseofilum
+species: Roseofilum reptotaenium_AGCA_001890975.1 
 
 
 How many bins contain the pathway (PWY-5360)?
   - only one (metabat 4)
 What family (in a taxonomic sense) do these bins belong to? Ran this through grep to find this result
-f__Arcobacteraceae;g__Halarcobacter
+family: Arcobacteraceae
+genus: Halarcobacter
