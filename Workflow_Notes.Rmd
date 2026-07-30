@@ -160,3 +160,10 @@ How many bins contain the pathway (PWY-5360)?
 What family (in a taxonomic sense) do these bins belong to? Ran this through grep to find this result
 family: Arcobacteraceae
 genus: Halarcobacter
+
+
+How many genes identified by prokka? run this in prokka directory
+while read bin;do cat "$bin/$bin.tsv";done <../checkm/bbd_topbins.txt|wc -l
+
+How many genes did prokka assign an ec number? (ran in prokka directory but you could also cd)
+cat ../minpath/*.ec|wc -l
