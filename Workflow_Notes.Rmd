@@ -18,11 +18,12 @@ knitr::opts_chunk$set(echo = TRUE)
 
 Created a directory called flye, added a symbolic link to the read data
 (which is somewhere up in the class server), and then made a shell
-script to submit the job via sbatch. 
+script to submit the job via sbatch.
 
 flye --nano-hq bbd_0.1.fastq.gz --threads 12 --out-dir bbd --meta
 
 #### shell scripts: use when the job is too intense for your little
+
 laptop. once you push out the job with 'sbatch' the job runs in the
 server. your job is added to a queue of everyone else's jobs on the
 server.
@@ -52,8 +53,8 @@ My longest was 132, so running this code now: samtools faidx
 
 Created a slurm script to run checkm and submitted with sbatch.
 
-shopt -s expand_aliases
-alias checkm='apptainer run -B /pvol/:/pvol /pvol/data/sif/checkm.sif checkm'
+shopt -s expand_aliases alias checkm='apptainer run -B /pvol/:/pvol
+/pvol/data/sif/checkm.sif checkm'
 
 checkm lineage_wf bins_bbd out -t 4 -x fa -f checkm_results_bbd.txt
 
@@ -93,27 +94,28 @@ similar. This allows Prokka to assign a name and function to some genes.
 
 Created a slurm script to run prokka on all of the metagenomes, submit
 with sbatch.
-    
-shopt -s expand_aliases
-alias prokka='apptainer run -B /pvol/:/pvol /pvol/data/sif/prokka.sif prokka'
 
-while read bin;do 
-  prokka --outdir $bin --prefix $bin "../metabat/bins_bbd/${bin}.fa";
-done < ../checkm/bbd_topbins.txt
-# Infer metabolic pathways
+shopt -s expand_aliases alias prokka='apptainer run -B /pvol/:/pvol
+/pvol/data/sif/prokka.sif prokka'
+
+while read bin;do prokka --outdir \$bin --prefix
+$bin "../metabat/bins_bbd/${bin}.fa"; done \< ../checkm/bbd_topbins.txt
+\# Infer metabolic pathways
 
 cat ../prokka/contig_132/contig_132.tsv \| awk -F '\t'
 '\$5{OFS="\t";print \$1,\$5}' \| grep -v '\^locus' \> metabat.5.ec
 
-    -   look at the .tsv for a particular bin using cat (use head for the
-        first ten, cat for all)
-    -   keep a unique ID for each gene (column 1) and its EC number (column
-        5) '{print \$1,\$5}'
-    -   use -F '\t' to tell awk that our input is tab separated.
-    -   use dollar sign (\$) to filter the output to only include lines with
-        an EC number
-    -   use OFS="\t" to ensure the outcome is tab separated
-    -   grep -v '\^locus' to remove the header
+```         
+-   look at the .tsv for a particular bin using cat (use head for the
+    first ten, cat for all)
+-   keep a unique ID for each gene (column 1) and its EC number (column
+    5) '{print \$1,\$5}'
+-   use -F '\t' to tell awk that our input is tab separated.
+-   use dollar sign (\$) to filter the output to only include lines with
+    an EC number
+-   use OFS="\t" to ensure the outcome is tab separated
+-   grep -v '\^locus' to remove the header
+```
 
 then run minpath on this file minpath -ec contig_132.ec -report
 contig_132.ec.report -details contig_132.ec.details use head to look at
@@ -127,7 +129,7 @@ this pathway fam-found 1: says that it found 1 gene family from the
 pathway in this genome name ecdysteroid metabolism (arthropods): is a
 name for the pathway
 
-** prokka has now finished, so I will run this code to prepare this
+\*\* prokka has now finished, so I will run this code to prepare this
 above minpath input for all of the bins while read bin;do cat
 ../prokka/$bin/${bin}.tsv \| awk -F '\t'
 '\$5{printf("%s\t%s\n", $1,$5)}' | grep -v '^locus' > ${bin}.ec 
@@ -139,31 +141,26 @@ while read bin;do minpath -ec \${bin}.ec -report \${bin}.ec.report
 -details \${bin}.ec.details done \< ../checkm/bbd_topbins.txt
 
 we want to just look for the pathway named photosynthesis light
-reactions, with the metacyc code PWY-101. grep 'PWY-101' \*.ec.report
-\
+reactions, with the metacyc code PWY-101. grep 'PWY-101' \*.ec.report\
 
-#### Questions 4.1 
-How many bins contain at least one gene from this
-pathway (PWY-101)? four 
-Which bin has all of the genes? metabat.66.ec
+#### Questions 4.1
 
-Now, compare these results with the gtdbtk results
-grep 'metabat.66' ../gtdbtk/out/gtdbtk.bac120.summary.tsv
+How many bins contain at least one gene from this pathway (PWY-101)?
+four Which bin has all of the genes? metabat.66.ec
 
-family: Desertifilaceae
-genus: Roseofilum
-species: Roseofilum reptotaenium_AGCA_001890975.1 
+Now, compare these results with the gtdbtk results grep 'metabat.66'
+../gtdbtk/out/gtdbtk.bac120.summary.tsv
 
+family: Desertifilaceae genus: Roseofilum species: Roseofilum
+reptotaenium_AGCA_001890975.1
 
-How many bins contain the pathway (PWY-5360)?
-  - only one (metabat 4)
-What family (in a taxonomic sense) do these bins belong to? Ran this through grep to find this result
-family: Arcobacteraceae
-genus: Halarcobacter
+How many bins contain the pathway (PWY-5360)? - only one (metabat 4)
+What family (in a taxonomic sense) do these bins belong to? Ran this
+through grep to find this result family: Arcobacteraceae genus:
+Halarcobacter
 
+How many genes identified by prokka? run this in prokka directory while
+read bin;do cat "$bin/$bin.tsv";done \<../checkm/bbd_topbins.txt\|wc -l
 
-How many genes identified by prokka? run this in prokka directory
-while read bin;do cat "$bin/$bin.tsv";done <../checkm/bbd_topbins.txt|wc -l
-
-How many genes did prokka assign an ec number? (ran in prokka directory but you could also cd)
-cat ../minpath/*.ec|wc -l
+How many genes did prokka assign an ec number? (ran in prokka directory
+but you could also cd) cat ../minpath/\*.ec\|wc -l
